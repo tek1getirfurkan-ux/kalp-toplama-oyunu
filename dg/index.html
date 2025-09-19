@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kalp Toplama Oyunu - Final</title>
+    <style>
+        :root {
+            --bg: #000;
+            --fg: #fff;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, system-ui, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--fg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 900px;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        .stage {
+            min-height: 70vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .big-text {
+            font-size: clamp(22px, 6vw, 48px);
+            line-height: 1.1;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: #111;
+            color: var(--fg);
+            border: 2px solid #fff;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* karakter seçimi */
+        .chars {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: #0b0b0b;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #222;
+            min-width: 120px;
+        }
+
+        .card img {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .card .name {
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        /* mobil için büyük dokunma hedefi */
+        .card, .btn {
+            touch-action: manipulation;
+        }
+
+        /* görsel/medya tam ekran testleri için */
+        video, audio {
+            display: none;
+        }
+
+        /* Yeni eklenen stiller */
+        .center-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gift-box-text {
+            font-size: clamp(20px, 5vw, 40px);
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .message-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .falling-message {
+            position: absolute;
+            font-size: clamp(16px, 4vw, 36px);
+            text-align: center;
+            color: #fff;
+            width: 80%;
+            animation: fall-slowly 4s forwards;
+            top: -100px;
+        }
+        
+        @keyframes fall-slowly {
+            0% { top: -100px; opacity: 0; }
+            50% { top: 50%; transform: translateY(-50%); opacity: 1; }
+            100% { top: 120%; opacity: 0; }
+        }
+        
+        .congrats-text {
+            cursor: pointer;
+        }
+        
+        .final-stage {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+        }
+        
+        .cake-container {
+            position: relative;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        
+        .cake-container img {
+            width: 300px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .candle-stage {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .candle {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .candle-1 { left: 60px; }
+        .candle-2 { left: 100px; }
+        .candle-3 { left: 140px; }
+        .candle-4 { left: 180px; }
+        .candle-5 { left: 220px; }
+        
+        .open-photo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+        
+        .open-photo img {
+            max-width: 90%;
+            max-height: 90%;
+            border: 5px solid white;
+            animation: fadeIn 1s forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .flying-photo {
+            position: absolute;
+            width: 150px;
+            animation-duration: 3s;
+            animation-timing-function: ease-in-out;
+            animation-fill-mode: forwards;
+        }
+        
+        .fly-up {
+            bottom: -150px;
+            animation-name: fly-up;
+        }
+
+        .fly-down {
+            top: -150px;
+            animation-name: fly-down;
+        }
+        
+        @keyframes fly-up {
+            from { bottom: -150px; }
+            to { bottom: calc(50% - 75px); }
+        }
+
+        @keyframes fly-down {
+            from { top: -150px; }
+            to { top: calc(50% - 75px); }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div id="intro" class="stage">
+            <div id="introText" class="big-text">MERHABA</div>
+        </div>
+
+        <div id="charSelect" class="hidden">
+            <div style="text-align:center;margin-bottom:12px">
+                <div class="big-text">KARAKTER SEÇ</div>
+                <div style="font-size:14px;margin-top:8px;color:#ccc">(Bir karakter seçene kadar intro müziği çalacak)</div>
+            </div>
+            <div class="chars" id="charsContainer">
+                <div class="card" data-id="bebik">
+                    <img src="assets/char_bebik.png" alt="BEBIK">
+                    <div class="name">BEBIK</div>
+                    <div style="text-align:center;margin-top:8px"><button class="btn pick">Seç</button></div>
+                </div>
+                <div class="card" data-id="evimin">
+                    <img src="assets/char_evimin.png" alt="EVIMIN DRAKE'I">
+                    <div class="name">EVIMIN DRAKE'I</div>
+                    <div style="text-align:center;margin-top:8px"><button class="btn pick">Seç</button></div>
+                </div>
+                <div class="card" data-id="bizziko">
+                    <img src="assets/char_bizziko.png" alt="BIZZIKO">
+                    <div style="text-align:center;margin-top:8px"><button class="btn pick">Seç</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="gameArea" class="hidden">
+        </div>
+
+        <audio id="introMusic" loop src="assets/intro-music.mp3"></audio>
+        <audio id="gameMusic" loop src="assets/game-music.mp3"></audio>
+        <video id="winVideo" src="assets/win.mp4"></video>
+        <video id="loseVideo" src="assets/lose.mp4"></video>
+    </div>
+
+    <script>
+        const introTexts = [
+            'MERHABA',
+            'ŞU ANDA NE OLDUĞUNU MERAK EDİYORSUN DEĞİL Mİ?',
+            'BİR PROBLEMİMİZ VAR',
+            "HADİ ÇABUK KARAKTERİNİ SEÇ! VE KALPLERİ TOPLAMAYA KOYUL.",
+            'UNUTMA! PATLICANLARDAN UZAK DUR!!!!'
+        ];
+        
+        const loveMessages = [
+            "İyi ki doğdun aşkım! Seninle her an bir macera.",
+            "Hayatımı aydınlatan güneşim, doğum günün kutlu olsun.",
+            "En güzel yaşların seninle olsun, kalbimdeki tek kişiye.",
+            "Beraber nice mutlu yıllara, kalbimin prensesi!",
+            "Sonsuza dek benimle kalman dileğiyle, iyi ki varsın."
+        ];
+        
+        const winHearts = 50;
+        const levelGoals = [10, 20, 30, 40, 50];
+
+        let idx = 0;
+        const introTextEl = document.getElementById('introText');
+        const introDiv = document.getElementById('intro');
+        const charSelect = document.getElementById('charSelect');
+        const introMusic = document.getElementById('introMusic');
+        const gameMusic = document.getElementById('gameMusic');
+        const gameArea = document.getElementById('gameArea');
+        const winVideo = document.getElementById('winVideo');
+        const loseVideo = document.getElementById('loseVideo');
+
+        function showNextIntro() {
+            idx++;
+            if (idx < introTexts.length) {
+                introTextEl.textContent = introTexts[idx];
+            } else {
+                introDiv.classList.add('hidden');
+                charSelect.classList.remove('hidden');
+            }
+        }
+
+        introTextEl.addEventListener('click', () => {
+            if (idx === 0) {
+                introMusic.play().catch(e => console.log('Intro müziği çalmadı:', e));
+            }
+            showNextIntro();
+        });
+
+        document.querySelectorAll('.pick').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const card = e.target.closest('.card');
+                const id = card.getAttribute('data-id');
+
+                charSelect.classList.add('hidden');
+                gameArea.classList.remove('hidden');
+
+                try { introMusic.pause(); introMusic.currentTime = 0; } catch(e){}
+                gameMusic.play().catch(err => console.log('Oyun müziği çalmadı:', err));
+
+                startGame(id);
+            });
+        });
+
+        let score = 0;
+        let heartsCollected = 0;
+        let fallInterval;
+        let gameIsActive = true;
+        let player, scoreDisplay, heartsDisplay;
+        let currentLevel = 0;
+        let playerCharId;
+
+        function startGame(charId) {
+            if (!gameIsActive) return;
+            if (charId) {
+                playerCharId = charId;
+            }
+
+            gameArea.innerHTML = '';
+            gameArea.style.position = 'relative';
+            gameArea.style.overflow = 'hidden';
+            gameArea.style.height = '70vh';
+            gameArea.style.border = 'none';
+            gameArea.style.display = 'block';
+
+            player = document.createElement('img');
+            player.src = `assets/char_${playerCharId}.png`;
+            player.style.position = 'absolute';
+            player.style.bottom = '10px';
+            player.style.left = '50%';
+            player.style.transform = 'translateX(-50%)';
+            player.style.width = '100px';
+            player.style.zIndex = '100';
+            gameArea.appendChild(player);
+
+            scoreDisplay = document.createElement('div');
+            scoreDisplay.style.position = 'absolute';
+            scoreDisplay.style.top = '10px';
+            scoreDisplay.style.right = '10px';
+            scoreDisplay.style.fontSize = '24px';
+            scoreDisplay.textContent = `Puan: ${score}`;
+            gameArea.appendChild(scoreDisplay);
+
+            heartsDisplay = document.createElement('div');
+            heartsDisplay.style.position = 'absolute';
+            heartsDisplay.style.top = '40px';
+            heartsDisplay.style.right = '10px';
+            heartsDisplay.style.fontSize = '18px';
+            heartsDisplay.textContent = `Kalp: ${heartsCollected}`;
+            gameArea.appendChild(heartsDisplay);
+
+            const gameWidth = gameArea.offsetWidth;
+            const playerSpeed = 15;
+            let playerX = gameWidth / 2;
+
+            let touchX = null;
+            gameArea.addEventListener('touchstart', (e) => {
+                if (!gameIsActive) return;
+                touchX = e.touches[0].clientX;
+            });
+
+            gameArea.addEventListener('touchmove', (e) => {
+                if (!gameIsActive || touchX === null) return;
+                const deltaX = e.touches[0].clientX - touchX;
+                playerX += deltaX;
+                if (playerX < 0) playerX = 0;
+                if (playerX > gameWidth - player.offsetWidth) playerX = gameWidth - player.offsetWidth;
+                player.style.left = `${playerX}px`;
+                touchX = e.touches[0].clientX;
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!gameIsActive) return;
+                if (e.key === 'ArrowLeft') {
+                    playerX -= playerSpeed;
+                } else if (e.key === 'ArrowRight') {
+                    playerX += playerSpeed;
+                }
+                if (playerX < 0) playerX = 0;
+                if (playerX > gameWidth - player.offsetWidth) playerX = gameWidth - player.offsetWidth;
+                player.style.left = `${playerX}px`;
+            });
+
+            function createFallingObject() {
+                if (!gameIsActive) return;
+
+                const object = document.createElement('img');
+                const isHeart = Math.random() > 0.25; 
+                object.src = `assets/${isHeart ? 'heart.png' : 'eggplant.png'}`;
+                object.style.position = 'absolute';
+                object.style.width = '50px';
+                object.style.top = '-50px';
+                object.style.left = `${Math.random() * (gameWidth - 50)}px`;
+                gameArea.appendChild(object);
+
+                let objectY = -50;
+                const fallSpeed = Math.random() * 2 + 1;
+
+                function fall() {
+                    if (!gameIsActive) {
+                        object.remove();
+                        return;
+                    }
+
+                    objectY += fallSpeed;
+                    object.style.top = `${objectY}px`;
+
+                    const playerRect = player.getBoundingClientRect();
+                    const objectRect = object.getBoundingClientRect();
+
+                    if (objectRect.bottom >= playerRect.top &&
+                        objectRect.top <= playerRect.bottom &&
+                        objectRect.left + 20 >= playerRect.left &&
+                        objectRect.right - 20 <= playerRect.right) {
+
+                        if (isHeart) {
+                            heartsCollected++;
+                            score += 10;
+                            heartsDisplay.textContent = `Kalp: ${heartsCollected}`;
+                            scoreDisplay.textContent = `Puan: ${score}`;
+                            object.remove();
+
+                            if (levelGoals[currentLevel] && heartsCollected >= levelGoals[currentLevel]) {
+                                if (heartsCollected === winHearts) {
+                                    endGame(true);
+                                } else {
+                                    gameIsActive = false;
+                                    clearInterval(fallInterval);
+                                    playWinSequence();
+                                }
+                            }
+                        } else {
+                            endGame(false);
+                        }
+                    }
+
+                    if (objectY < gameArea.offsetHeight) {
+                        requestAnimationFrame(fall);
+                    } else {
+                        object.remove();
+                    }
+                }
+                fall();
+            }
+
+            fallInterval = setInterval(createFallingObject, 800);
+        }
+
+        function endGame(isWin) {
+            gameIsActive = false;
+            clearInterval(fallInterval);
+            
+            gameArea.innerHTML = '';
+            gameArea.style.display = 'flex';
+            
+            if (isWin) {
+                showFinalWinScreen();
+            } else {
+                gameMusic.pause();
+                playLoseSequence();
+            }
+        }
+
+        function playWinSequence() {
+            winVideo.style.display = 'block';
+            winVideo.style.width = '100%';
+            winVideo.style.height = '100%';
+            winVideo.style.objectFit = 'contain';
+            gameArea.appendChild(winVideo);
+            winVideo.play();
+
+            winVideo.onended = () => {
+                winVideo.style.display = 'none';
+                gameMusic.play();
+                showGiftBox();
+            };
+        }
+        
+        function playLoseSequence() {
+            loseVideo.style.display = 'block';
+            loseVideo.style.width = '100%';
+            loseVideo.style.height = '100%';
+            loseVideo.style.objectFit = 'contain';
+            gameArea.appendChild(loseVideo);
+            loseVideo.play();
+
+            loseVideo.onended = () => {
+                loseVideo.style.display = 'none';
+
+                const tryAgainBtn = document.createElement('button');
+                tryAgainBtn.className = 'btn';
+                tryAgainBtn.textContent = 'Tekrar Dene';
+                gameArea.appendChild(tryAgainBtn);
+
+                tryAgainBtn.addEventListener('click', () => {
+                    window.location.reload();
+                });
+            };
+        }
+
+        function showGiftBox() {
+            const giftContainer = document.createElement('div');
+            giftContainer.classList.add('center-content');
+            
+            const giftText = document.createElement('div');
+            giftText.classList.add('gift-box-text');
+            giftText.textContent = "NE DURUYORSUN AÇSANA!";
+            giftContainer.appendChild(giftText);
+
+            const giftBox = document.createElement('img');
+            giftBox.src = 'assets/hediye.png';
+            giftBox.style.width = '200px';
+            giftBox.style.cursor = 'pointer';
+            giftContainer.appendChild(giftBox);
+
+            gameArea.appendChild(giftContainer);
+
+            giftBox.addEventListener('click', () => {
+                giftContainer.remove();
+                gameArea.style.display = 'block';
+                showMessagesAndPhotos();
+            });
+        }
+
+        let currentMessageIndex = 0;
+        let currentPhotoIndex = 0;
+
+        function showMessagesAndPhotos() {
+            if (currentMessageIndex >= loveMessages.length) {
+                currentLevel++;
+                currentMessageIndex = 0;
+                gameIsActive = true;
+                if (currentLevel < levelGoals.length) {
+                    startGame(playerCharId);
+                }
+                return;
+            }
+
+            const message = document.createElement('div');
+            message.textContent = loveMessages[currentMessageIndex];
+            message.classList.add('falling-message');
+            gameArea.appendChild(message);
+            
+            const photoCountPerLevel = 2;
+            const startPhotoIndex = (currentLevel * photoCountPerLevel) + 1;
+            
+            const photo1Src = `assets/foto${startPhotoIndex + (currentMessageIndex * photoCountPerLevel)}.png`;
+            const photo2Src = `assets/foto${startPhotoIndex + (currentMessageIndex * photoCountPerLevel) + 1}.png`;
+
+            const photo1 = document.createElement('img');
+            photo1.src = photo1Src;
+            photo1.style.left = '50%';
+            photo1.style.transform = 'translateX(-50%)';
+            photo1.classList.add('flying-photo', 'fly-up');
+            
+            const photo2 = document.createElement('img');
+            photo2.src = photo2Src;
+            photo2.style.left = '50%';
+            photo2.style.transform = 'translateX(-50%)';
+            photo2.classList.add('flying-photo', 'fly-down');
+
+            setTimeout(() => {
+                gameArea.appendChild(photo1);
+            }, 3000);
+
+            setTimeout(() => {
+                photo1.remove(); 
+                gameArea.appendChild(photo2);
+            }, 6000);
+
+            setTimeout(() => {
+                message.remove();
+                photo2.remove();
+
+                currentMessageIndex++;
+                showMessagesAndPhotos();
+            }, 9000);
+        }
+
+        function showFinalWinScreen() {
+            const winText = document.createElement('div');
+            winText.textContent = 'TEBRİKLER';
+            winText.classList.add('big-text', 'congrats-text');
+            gameArea.appendChild(winText);
+            
+            winText.addEventListener('click', () => {
+                winText.remove();
+                showCakeStageInitial();
+            });
+        }
+
+        function showCakeStageInitial() {
+            gameArea.innerHTML = '';
+            const cakeClickText = document.createElement('div');
+            cakeClickText.textContent = 'PASTAYI GÖRMEK İÇİN TIKLA!';
+            cakeClickText.classList.add('big-text', 'congrats-text');
+            gameArea.appendChild(cakeClickText);
+
+            cakeClickText.addEventListener('click', () => {
+                cakeClickText.remove();
+                showCakeAndMessage();
+            });
+        }
+
+        function showCakeAndMessage() {
+            const cakeImg = document.createElement('img');
+            cakeImg.src = 'assets/pasta.png';
+            cakeImg.style.width = '300px';
+            cakeImg.style.height = 'auto';
+            gameArea.appendChild(cakeImg);
+
+            const wishMessage = document.createElement('div');
+            wishMessage.textContent = 'ÖNCE BİR DİLEK TUT';
+            wishMessage.classList.add('falling-message');
+            gameArea.appendChild(wishMessage);
+
+            setTimeout(() => {
+                wishMessage.remove();
+                const blowCandlesText = document.createElement('div');
+                blowCandlesText.textContent = 'DİLEĞİNİ TUTTUYSAN HADİ MUMLARI ÜFLE';
+                blowCandlesText.classList.add('big-text', 'congrats-text');
+                gameArea.appendChild(blowCandlesText);
+
+                blowCandlesText.addEventListener('click', () => {
+                    gameArea.innerHTML = '';
+                    showCandleStage();
+                });
+            }, 4000); // Dilek tut mesajının akış süresi
+        }
+        
+        function showCandleStage() {
+            gameArea.classList.add('candle-stage');
+            const candles = [
+                { photo: 'foto41.png' },
+                { photo: 'foto42.png' },
+                { photo: 'foto43.png' },
+                { photo: 'foto44.png' },
+                { photo: 'foto45.png' }
+            ];
+
+            let clickedCount = 0;
+
+            candles.forEach((c, index) => {
+                const candle = document.createElement('img');
+                candle.src = 'assets/candle.png';
+                candle.classList.add('candle');
+                // Mumları ortalamak için CSS'ten bağımsız olarak dinamik konumlandırma
+                candle.style.left = `calc(50% - 150px + ${index * 60}px)`;
+                candle.style.top = `calc(50% - 15px)`;
+                gameArea.appendChild(candle);
+                
+                candle.addEventListener('click', () => {
+                    candle.style.visibility = 'hidden';
+                    showFullPhoto(c.photo);
+                    clickedCount++;
+
+                    if (clickedCount === candles.length) {
+                        setTimeout(showFinalPhotos, 2000);
+                    }
+                });
+            });
+        }
+
+        function showFullPhoto(photoName) {
+            const photoOverlay = document.createElement('div');
+            photoOverlay.classList.add('open-photo');
+            
+            const photoImg = document.createElement('img');
+            photoImg.src = `assets/${photoName}`;
+            photoOverlay.appendChild(photoImg);
+            
+            photoOverlay.addEventListener('click', () => {
+                photoOverlay.remove();
+            });
+            
+            document.body.appendChild(photoOverlay);
+        }
+
+        let finalPhotoIndex = 1;
+        let finalPhotosInterval;
+
+        function showFinalPhotos() {
+            gameArea.innerHTML = '';
+            gameArea.classList.remove('candle-stage');
+
+            finalPhotosInterval = setInterval(() => {
+                if (finalPhotoIndex > 45) {
+                    clearInterval(finalPhotosInterval);
+                    setTimeout(() => {
+                        const finalMessage = document.createElement('div');
+                        finalMessage.textContent = 'HEP YANIMDA OL';
+                        finalMessage.classList.add('big-text');
+                        gameArea.appendChild(finalMessage);
+                    }, 2000);
+                    return;
+                }
+                
+                const finalPhoto = document.createElement('img');
+                finalPhoto.src = `assets/foto${finalPhotoIndex}.png`;
+                finalPhoto.style.position = 'absolute';
+                finalPhoto.style.width = '200px';
+                finalPhoto.style.top = '-250px';
+                finalPhoto.style.left = '50%';
+                finalPhoto.style.transform = 'translateX(-50%)';
+                finalPhoto.style.animation = 'fall-slowly 5s forwards';
+                gameArea.appendChild(finalPhoto);
+
+                finalPhotoIndex++;
+
+            }, 500); // Her yarım saniyede bir yeni fotoğraf düşür
+        }
+    </script>
+</body>
+</html>
